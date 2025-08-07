@@ -1,0 +1,1 @@
+"""FastAPI backend for biomedical landscape analyzer."""
