@@ -1,4 +1,30 @@
-"""Main application entry point for the biomedical landscape analyzer."""
+"""Main application entry point for the biomedical landscape analyzer.
+
+This application provides a comprehensive system for biomedical literature analysis with:
+
+Core Features:
+- Expert advisory system with AI-powered research planning
+- Interactive input forms for PICO framework collection  
+- Conversational refinement of research requirements
+- PubMed literature search and analysis
+- Automated data extraction and synthesis
+- Comprehensive reporting and export capabilities
+
+Architecture:
+- FastAPI backend with REST API endpoints
+- Streamlit web interface for user interaction
+- Groq LLM integration for expert recommendations
+- ChromaDB for vector storage and memory
+- Multi-agent system for specialized analysis tasks
+
+Usage:
+    python main.py run --mode full    # Start both API and UI
+    python main.py run --mode api     # API server only
+    python main.py run --mode ui      # Web interface only
+    python main.py health            # System health check
+    python main.py setup             # Environment setup
+    python main.py create-env        # Generate sample .env file
+"""
 
 import asyncio
 import argparse

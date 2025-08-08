@@ -1,4 +1,19 @@
-"""Research session management page."""
+"""Research session management page with expert advisory system.
+
+This module provides the main interface for research session management, including:
+- Research session creation and overview
+- Interactive input forms for research details (PICO elements)
+- Expert advisory system with AI-powered refinement conversations
+- Requirements display and manual editing capabilities
+- Session analytics and export functionality
+
+Key Features:
+- Comprehensive input form with contextual help
+- Real-time expert recommendations based on systematic review best practices
+- Interactive conversation flow for requirement refinement
+- Smart acceptance detection and automatic finalization
+- Seamless transition to literature search workflow
+"""
 
 import streamlit as st
 import requests
@@ -276,7 +291,20 @@ def show_requirements_form(existing_req: Dict[str, Any]):
 
 
 def show_initial_research_input():
-    """Show initial input form for research details before expert analysis."""
+    """Show comprehensive input form for research details before expert analysis.
+    
+    This form collects PICO elements and additional context to provide the expert
+    advisory system with sufficient information for meaningful recommendations:
+    
+    - Research Question/Topic (required): The main research question or topic
+    - Population of Interest (optional): Target population or participants  
+    - Intervention/Topic (optional): Treatment, intervention, or main focus
+    - Outcome of Interest (optional): What will be measured or evaluated
+    - Additional Context (optional): Any other relevant details or requirements
+    
+    Upon submission, the collected information is passed to the expert advisory
+    system as additional context for generating tailored recommendations.
+    """
     st.markdown("#### Research Information")
     st.info("Please provide some basic information about your research. The expert advisor will then help refine your requirements.")
     

@@ -31,11 +31,12 @@ This system implements a complete biomedical research analysis pipeline using sp
 
 ## 🤖 Specialized Agents
 
-### 1. Requirements Gathering Agent
-- Guides users through research question formulation using PICO/PECO frameworks
-- Identifies inclusion and exclusion criteria
-- Suggests MeSH terms and search strategies
-- Validates research scope and objectives
+### 1. Expert Advisory System
+- **Interactive Requirements Refinement**: AI-powered expert guidance for research planning
+- **Intelligent Input Forms**: Comprehensive PICO/PECO framework collection with contextual help
+- **Real-time Recommendations**: Expert-level suggestions based on systematic review best practices
+- **Conversational Refinement**: Natural dialogue for iteratively improving research parameters
+- **Smart Acceptance Detection**: Recognizes user agreement and automatically finalizes requirements
 
 ### 2. PubMed Search Agent  
 - Executes complex PubMed searches via E-utilities API
@@ -142,6 +143,7 @@ For higher PubMed rate limits (10 requests/second vs 3):
 
 ### 1. Research Session Setup
 
+#### Using Expert Advisory System (Recommended)
 ```python
 # Start new research session
 session = await research_api.create_session(
@@ -149,7 +151,31 @@ session = await research_api.create_session(
     description="Systematic review of COVID-19 treatments"
 )
 
-# Define research question using PICO framework
+# Use interactive input form with expert guidance
+initial_input = {
+    "research_question": "Are antiviral medications effective for treating COVID-19?",
+    "population": "Adults with COVID-19",
+    "intervention": "Antiviral medications",
+    "outcome": "Mortality and recovery time",
+    "additional_context": "Focus on hospitalized patients, exclude pregnant women"
+}
+
+# Get expert analysis and recommendations
+refinement_result = await research_api.start_refinement(
+    session_id=session.id,
+    **initial_input
+)
+
+# Interactive refinement conversation
+response = await research_api.continue_refinement(
+    session_id=session.id,
+    user_response="I agree with your recommendations"
+)
+```
+
+#### Direct PICO Definition (Alternative)
+```python
+# Define research question using PICO framework directly
 research_question = {
     "population": "Adults with COVID-19",
     "intervention": "Antiviral medications", 
@@ -207,7 +233,12 @@ report = await processing_api.generate_report(
 
 The Streamlit UI provides:
 
-- **Research Setup**: Define questions and criteria
+- **Expert Advisory Interface**: 
+  - Comprehensive research input forms with PICO elements
+  - Real-time expert recommendations and guidance
+  - Interactive refinement conversations
+  - Smart acceptance detection and requirement finalization
+- **Research Setup**: Define questions and criteria (manual alternative)
 - **Search Interface**: Build and execute PubMed queries
 - **Results Browser**: Review and filter papers
 - **Analysis Dashboard**: Visualizations and insights
@@ -218,11 +249,13 @@ The Streamlit UI provides:
 ### Core Endpoints
 
 ```
-# Research Sessions
-POST   /api/research/sessions          # Create session
-GET    /api/research/sessions/{id}     # Get session
-PUT    /api/research/sessions/{id}     # Update session
-DELETE /api/research/sessions/{id}     # Delete session
+# Research Sessions & Expert Advisory
+POST   /api/research/sessions                    # Create session
+GET    /api/research/sessions/{id}               # Get session
+PUT    /api/research/sessions/{id}               # Update session
+DELETE /api/research/sessions/{id}               # Delete session
+POST   /api/research/sessions/{id}/refine-requirements  # Start/continue expert refinement
+POST   /api/research/sessions/{id}/finalize-requirements # Finalize requirements
 
 # Literature Search  
 POST   /api/search/pubmed              # Execute search
