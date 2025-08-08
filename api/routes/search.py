@@ -9,6 +9,8 @@ from pydantic import BaseModel
 
 from models.research_models import SearchCriteria, StudyType, PubMedQuery, PubMedResult
 from services.pubmed_service import PubMedService
+from services.requirements_refinement_service import RequirementsRefinementService
+from services.groq_service import GroqService
 from db.vector_memory import VectorMemory
 from db.chat_memory import ChatMemory
 
@@ -21,10 +23,20 @@ async def get_pubmed_service():
     return PubMedService()
 
 async def get_vector_memory():
-    return VectorMemory()
+    from api.main import vector_memory
+    return vector_memory
 
 async def get_chat_memory():
-    return ChatMemory()
+    from api.main import chat_memory
+    return chat_memory
+
+async def get_groq_service():
+    from api.main import groq_service
+    return groq_service
+
+async def get_refinement_service():
+    groq_service = await get_groq_service()
+    return RequirementsRefinementService(groq_service)
 
 
 # Pydantic models for request/response
@@ -544,3 +556,109 @@ async def get_search_analytics(
     except Exception as e:
         logger.error(f"Error getting search analytics: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# Additional models for search parameter extraction
+class ExtractSearchParametersRequest(BaseModel):
+    session_id: str
+    refined_requirements: str
+
+
+@router.post("/extract-search-parameters")
+async def extract_search_parameters(
+    request: ExtractSearchParametersRequest,
+    refinement_service: RequirementsRefinementService = Depends(get_refinement_service)
+):
+    """Extract search parameters from refined requirements text using LLM."""
+    try:
+        # Use LLM to parse the refined requirements and extract search parameters
+        prompt = f"""
+        You are a biomedical research search expert. Given the following refined research requirements, 
+        extract and structure the key information for conducting a systematic literature search.
+        
+        Refined Requirements:
+        {request.refined_requirements}
+        
+        Please extract and return a structured JSON response with the following fields:
+        
+        1. keywords: List of main search keywords and phrases
+        2. mesh_terms: List of relevant MeSH (Medical Subject Headings) terms
+        3. study_types: List of relevant study types (clinical_trial, review, meta_analysis, case_study, observational, experimental)
+        4. inclusion_criteria: List of key inclusion criteria
+        5. exclusion_criteria: List of key exclusion criteria
+        6. date_range: Recommended date range (if mentioned) as {{"from": "YYYY", "to": "YYYY"}}
+        7. max_results: Suggested maximum number of results (default 1000)
+        
+        Focus on extracting specific, searchable terms that would be effective in PubMed searches.
+        Be comprehensive but avoid overly broad terms that would return too many irrelevant results.
+        
+        Return only the JSON structure, no additional text.
+        """
+        
+        messages = [{"role": "user", "content": prompt}]
+        response_text = await refinement_service.groq_service.generate_response(
+            messages=messages,
+            max_tokens=1500,
+            temperature=0.3  # Lower temperature for more structured output
+        )
+        
+        # Try to parse the JSON response
+        import json
+        try:
+            # Clean the response text to extract JSON
+            clean_response = response_text.strip()
+            if clean_response.startswith("```json"):
+                clean_response = clean_response[7:]
+            if clean_response.endswith("```"):
+                clean_response = clean_response[:-3]
+            clean_response = clean_response.strip()
+            
+            extracted_params = json.loads(clean_response)
+            
+            # Validate and set defaults
+            search_params = {
+                "keywords": extracted_params.get("keywords", []),
+                "mesh_terms": extracted_params.get("mesh_terms", []),
+                "study_types": extracted_params.get("study_types", ["clinical_trial", "review"]),
+                "inclusion_criteria": extracted_params.get("inclusion_criteria", []),
+                "exclusion_criteria": extracted_params.get("exclusion_criteria", []),
+                "date_range": extracted_params.get("date_range"),
+                "max_results": extracted_params.get("max_results", 1000),
+                "language": ["english"],
+                "fetch_abstracts": True
+            }
+            
+            return search_params
+            
+        except json.JSONDecodeError as e:
+            logger.warning(f"Failed to parse JSON from LLM response: {e}")
+            
+            # Fallback: extract basic keywords from text
+            fallback_params = {
+                "keywords": [],
+                "mesh_terms": [],
+                "study_types": ["clinical_trial", "review", "meta_analysis"],
+                "inclusion_criteria": [],
+                "exclusion_criteria": [],
+                "max_results": 1000,
+                "language": ["english"],
+                "fetch_abstracts": True
+            }
+            
+            # Simple keyword extraction from requirements text
+            import re
+            words = re.findall(r'\b[A-Za-z]{4,}\b', request.refined_requirements.lower())
+            # Filter common words and take unique medical-sounding terms
+            medical_keywords = list(set([
+                word for word in words 
+                if word not in ['this', 'that', 'with', 'from', 'they', 'have', 'been', 'will', 'study', 'research', 'analysis', 'patients', 'treatment']
+                and len(word) > 3
+            ]))[:10]  # Take first 10
+            
+            fallback_params["keywords"] = medical_keywords
+            
+            return fallback_params
+            
+    except Exception as e:
+        logger.error(f"Error extracting search parameters: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to extract search parameters: {str(e)}")

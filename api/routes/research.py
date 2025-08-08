@@ -11,6 +11,8 @@ from pydantic import BaseModel
 from models.research_models import ResearchSession, ResearchQuestion, SearchCriteria
 from db.chat_memory import ChatMemory
 from db.vector_memory import VectorMemory
+from services.requirements_refinement_service import RequirementsRefinementService
+from services.groq_service import GroqService
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +20,20 @@ router = APIRouter()
 
 # Dependency to get services (these would be injected in a real app)
 async def get_chat_memory():
-    return ChatMemory()
+    from api.main import chat_memory
+    return chat_memory
 
 async def get_vector_memory():
-    return VectorMemory()
+    from api.main import vector_memory
+    return vector_memory
+
+async def get_groq_service():
+    from api.main import groq_service
+    return groq_service
+
+async def get_refinement_service():
+    groq_service = await get_groq_service()
+    return RequirementsRefinementService(groq_service)
 
 
 # Pydantic models for request/response
@@ -53,6 +65,23 @@ class ResearchSessionResponse(BaseModel):
     research_questions: List[Dict[str, Any]] = []
 
 
+class RequirementsRefinementRequest(BaseModel):
+    action: str  # "start" or "continue"
+    title: Optional[str] = None
+    description: Optional[str] = None
+    research_question: Optional[str] = None
+    additional_context: Optional[str] = None
+    stage: Optional[str] = None
+    user_response: Optional[str] = None
+    current_requirements: Optional[Dict[str, Any]] = None
+    conversation_history: Optional[List[Dict[str, str]]] = None
+
+
+class FinalizeRequirementsRequest(BaseModel):
+    conversation_history: List[Dict[str, str]]
+    action: str = "extract_and_proceed"
+
+
 @router.post("/sessions", response_model=Dict[str, Any])
 async def create_research_session(
     request: CreateResearchSessionRequest,
@@ -62,15 +91,19 @@ async def create_research_session(
     try:
         session_id = str(uuid.uuid4())
         
-        # Create chat session
-        chat_session = await chat_memory.create_session(session_id, "api_user")
+        # Create chat session  
+        chat_session = await chat_memory.create_chat_session(
+            research_session_id=session_id, 
+            title=request.title
+        )
         
         # Initialize research context
         research_context = {
             "title": request.title,
             "description": request.description,
             "workflow_stage": "initialization",
-            "created_via": "api"
+            "created_via": "api",
+            "created_at": datetime.now().isoformat()
         }
         
         if request.research_question:
@@ -450,4 +483,104 @@ async def export_session_data(
         raise
     except Exception as e:
         logger.error(f"Error exporting session data: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/sessions/{session_id}/refine-requirements")
+async def refine_requirements(
+    session_id: str,
+    request: RequirementsRefinementRequest,
+    chat_memory: ChatMemory = Depends(get_chat_memory),
+    refinement_service: RequirementsRefinementService = Depends(get_refinement_service)
+):
+    """Interactive requirements refinement using LLM."""
+    try:
+        session = await chat_memory.load_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Research session not found")
+        
+        if request.action == "start":
+            # Start the refinement process
+            result = await refinement_service.start_requirements_refinement(
+                title=request.title or "",
+                description=request.description or "",
+                research_question=request.research_question or "",
+                additional_context=request.additional_context
+            )
+            
+            return result
+            
+        elif request.action == "continue":
+            # Continue the refinement conversation
+            result = await refinement_service.continue_refinement(
+                stage=request.stage or "general",
+                user_response=request.user_response or "",
+                current_requirements=request.current_requirements or {},
+                conversation_history=request.conversation_history or []
+            )
+            
+            return result
+            
+        else:
+            raise HTTPException(status_code=400, detail="Invalid action. Use 'start' or 'continue'.")
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in requirements refinement: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/sessions/{session_id}/finalize-requirements")
+async def finalize_requirements(
+    session_id: str,
+    request: FinalizeRequirementsRequest,
+    chat_memory: ChatMemory = Depends(get_chat_memory),
+    refinement_service: RequirementsRefinementService = Depends(get_refinement_service)
+):
+    """Finalize requirements and prepare for literature search."""
+    try:
+        session = await chat_memory.load_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail="Research session not found")
+        
+        # Extract structured requirements from conversation
+        current_requirements = session.context.get("research_requirements", {})
+        
+        result = await refinement_service.extract_structured_requirements(
+            conversation_history=request.conversation_history,
+            current_requirements=current_requirements
+        )
+        
+        if result.get("ready_for_search"):
+            # Update session context with refined requirements
+            context_updates = {
+                "workflow_stage": "literature_search_ready",
+                "refined_requirements": result["structured_requirements"],
+                "refinement_completed": True,
+                "refinement_timestamp": datetime.now().isoformat()
+            }
+            
+            await chat_memory.update_session_context(session_id, context_updates)
+            
+            return {
+                "session_id": session_id,
+                "message": "Requirements finalized successfully",
+                "structured_requirements": result["structured_requirements"],
+                "ready_for_search": True,
+                "next_step": "literature_search"
+            }
+        else:
+            return {
+                "session_id": session_id,
+                "message": "Requirements extraction completed with issues",
+                "structured_requirements": result["structured_requirements"],
+                "ready_for_search": False,
+                "error": result.get("error")
+            }
+            
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error finalizing requirements: {e}")
         raise HTTPException(status_code=500, detail=str(e))

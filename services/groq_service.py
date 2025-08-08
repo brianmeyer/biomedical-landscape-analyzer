@@ -4,7 +4,7 @@ import json
 import logging
 from typing import Dict, List, Optional, Any, AsyncGenerator
 
-from groq import AsyncGroq
+from groq import Groq
 
 from config.settings import settings
 from .rate_limiter import rate_limiter
@@ -16,9 +16,9 @@ class GroqService:
     """Service for interacting with Groq's LLM API."""
     
     def __init__(self):
-        self.client = AsyncGroq(api_key=settings.groq_api_key)
-        self.default_model = "mixtral-8x7b-32768"  # Good balance of speed and capability
-        self.fast_model = "llama3-8b-8192"        # For quick tasks
+        self.client = Groq(api_key=settings.groq_api_key)
+        self.default_model = "llama3-8b-8192"      # Fast and capable model
+        self.fast_model = "llama3-8b-8192"        # For quick tasks  
         self.powerful_model = "llama3-70b-8192"   # For complex analysis
     
     async def generate_response(
@@ -35,45 +35,19 @@ class GroqService:
         model = model or self.default_model
         
         try:
-            if stream:
-                response_text = ""
-                async for chunk in self._stream_response(
-                    messages, model, temperature, max_tokens
-                ):
-                    response_text += chunk
-                return response_text
-            else:
-                response = await self.client.chat.completions.create(
-                    model=model,
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens
-                )
-                return response.choices[0].message.content
+            # Use synchronous client (Groq doesn't have async yet)
+            response = self.client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens
+            )
+            return response.choices[0].message.content
         
         except Exception as e:
             logger.error(f"Groq API error: {e}")
             raise
     
-    async def _stream_response(
-        self,
-        messages: List[Dict[str, str]],
-        model: str,
-        temperature: float,
-        max_tokens: Optional[int]
-    ) -> AsyncGenerator[str, None]:
-        """Stream response from Groq API."""
-        response = await self.client.chat.completions.create(
-            model=model,
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            stream=True
-        )
-        
-        async for chunk in response:
-            if chunk.choices[0].delta.content:
-                yield chunk.choices[0].delta.content
     
     async def extract_data_from_abstract(
         self,

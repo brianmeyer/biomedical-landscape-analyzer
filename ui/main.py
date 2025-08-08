@@ -14,7 +14,7 @@ import plotly.graph_objects as go
 import pandas as pd
 
 # Import page modules
-from pages import research_session, literature_search, landscape_analysis, data_processing, results_synthesis
+from app_pages import research_session, literature_search, landscape_analysis, data_processing, results_synthesis
 from components import sidebar, chat_interface, progress_tracker, data_visualizer
 
 # Configure Streamlit page
@@ -34,6 +34,7 @@ def initialize_session_state():
     """Initialize Streamlit session state variables."""
     if "session_id" not in st.session_state:
         st.session_state.session_id = str(uuid.uuid4())
+        st.session_state.session_needs_creation = True
     
     if "current_page" not in st.session_state:
         st.session_state.current_page = "Research Session"
@@ -116,11 +117,23 @@ def send_chat_message(message: str) -> Optional[str]:
 def load_session_data():
     """Load session data from the API."""
     try:
-        response = make_api_request(f"/sessions/{st.session_state.session_id}")
+        # Create session if it doesn't exist
+        if getattr(st.session_state, 'session_needs_creation', False):
+            session_data = {
+                "title": "New Research Session",
+                "description": "Biomedical literature analysis session"
+            }
+            
+            create_response = make_api_request("/api/research/sessions", method="POST", data=session_data)
+            if create_response and "session_id" in create_response:
+                st.session_state.session_id = create_response["session_id"]
+                st.session_state.session_needs_creation = False
+        
+        response = make_api_request(f"/api/research/sessions/{st.session_state.session_id}")
         
         if response:
             st.session_state.research_session_data = response
-            st.session_state.workflow_stage = response.get("workflow_status", {}).get("current_stage", "initialization")
+            st.session_state.workflow_stage = response.get("workflow_stage", "initialization")
         
         # Load chat messages
         messages_response = make_api_request(f"/api/chat/sessions/{st.session_state.session_id}/messages?limit=50")

@@ -162,10 +162,19 @@ class ChatMemory:
         context_updates: Dict[str, Any]
     ) -> None:
         """Update session-level context information."""
+        # First try direct chat session ID lookup
         if session_id in self.active_sessions:
             session = self.active_sessions[session_id]
             session.context.update(context_updates)
             session.updated_at = datetime.now()
+            return
+            
+        # Then try research session ID lookup
+        for chat_session_id, session in self.active_sessions.items():
+            if session.research_session_id == session_id:
+                session.context.update(context_updates)
+                session.updated_at = datetime.now()
+                return
     
     async def set_current_agent(
         self,
@@ -182,6 +191,11 @@ class ChatMemory:
         """Load a chat session into active memory."""
         if session_id in self.active_sessions:
             return self.active_sessions[session_id]
+        
+        # Check if this is a research session ID (look for sessions by research_session_id)
+        for chat_session_id, session in self.active_sessions.items():
+            if session.research_session_id == session_id:
+                return session
         
         # Try to reconstruct from vector database
         messages = await self._load_session_from_db(session_id)

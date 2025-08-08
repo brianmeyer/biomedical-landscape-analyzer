@@ -17,7 +17,8 @@ router = APIRouter()
 
 # Dependency to get services
 async def get_chat_memory():
-    return ChatMemory()
+    from api.main import chat_memory
+    return chat_memory
 
 
 # Pydantic models for request/response
@@ -94,7 +95,7 @@ async def get_messages(
 ):
     """Get messages from a chat session with optional filtering."""
     try:
-        messages = await chat_memory.get_conversation_history(
+        messages = await chat_memory.get_session_messages(
             session_id=session_id,
             limit=limit + offset  # Get more to handle offset
         )
@@ -141,7 +142,7 @@ async def get_conversation(
         if not session:
             raise HTTPException(status_code=404, detail="Chat session not found")
         
-        messages = await chat_memory.get_conversation_history(
+        messages = await chat_memory.get_session_messages(
             session_id=session_id,
             limit=limit
         )
@@ -327,7 +328,7 @@ async def get_conversation_summary(
         if not session:
             raise HTTPException(status_code=404, detail="Chat session not found")
         
-        messages = await chat_memory.get_conversation_history(
+        messages = await chat_memory.get_session_messages(
             session_id=session_id,
             limit=limit
         )

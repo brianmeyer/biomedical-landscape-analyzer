@@ -10,6 +10,9 @@ def show_page():
     """Show the literature search page."""
     st.header("🔍 Literature Search")
     
+    # Check for refined requirements from the research session
+    check_refined_requirements()
+    
     # Search interface
     show_search_interface()
     
@@ -25,6 +28,29 @@ def show_page():
     
     # Search history
     show_search_history()
+
+
+def check_refined_requirements():
+    """Check if there are refined requirements and offer to auto-populate search."""
+    if st.session_state.research_session_data:
+        context = st.session_state.research_session_data.get('context', {})
+        refined_requirements = context.get('refined_requirements')
+        refinement_completed = context.get('refinement_completed', False)
+        
+        if refinement_completed and refined_requirements:
+            st.success("✨ **Refined research requirements detected!** Your interactive refinement process has prepared optimized search parameters.")
+            
+            col1, col2 = st.columns([3, 1])
+            with col1:
+                with st.expander("🔍 View Refined Requirements", expanded=False):
+                    st.markdown(refined_requirements)
+            
+            with col2:
+                if st.button("🚀 Auto-populate Search", use_container_width=True, type="primary"):
+                    populate_search_from_requirements(refined_requirements)
+                    st.rerun()
+            
+            st.divider()
 
 
 def show_search_interface():
@@ -44,6 +70,7 @@ def show_search_interface():
             # Keywords
             keywords_input = st.text_area(
                 "Keywords (one per line)",
+                value=get_auto_populated_value("keywords"),
                 placeholder="Enter search keywords, one per line\nExample:\ndiabetes\ninsulin therapy\nglycemic control",
                 height=100,
                 help="Basic search terms related to your research topic"
@@ -52,6 +79,7 @@ def show_search_interface():
             # MeSH terms
             mesh_terms_input = st.text_area(
                 "MeSH Terms (optional)",
+                value=get_auto_populated_value("mesh_terms"),
                 placeholder="Enter MeSH terms, one per line\nExample:\nDiabetes Mellitus, Type 2\nInsulin\nBlood Glucose",
                 height=80,
                 help="Medical Subject Headings for more precise searching"
@@ -61,10 +89,14 @@ def show_search_interface():
             # Search filters
             st.markdown("##### Filters")
             
+            auto_study_types = []
+            if hasattr(st.session_state, 'auto_search_params') and st.session_state.auto_search_params.get('study_types'):
+                auto_study_types = st.session_state.auto_search_params['study_types']
+            
             study_types = st.multiselect(
                 "Study Types",
                 ["clinical_trial", "review", "meta_analysis", "case_study", "observational", "experimental"],
-                default=["clinical_trial", "review"],
+                default=auto_study_types if auto_study_types else ["clinical_trial", "review"],
                 help="Limit search to specific study types"
             )
             
@@ -568,3 +600,73 @@ def extract_year(date_string: str) -> str:
     import re
     year_match = re.search(r'\b(19|20)\d{2}\b', date_string)
     return year_match.group() if year_match else "Unknown"
+
+
+def populate_search_from_requirements(refined_requirements: str):
+    """Parse refined requirements and auto-populate search parameters."""
+    try:
+        # Make API call to extract search parameters from requirements text
+        api_base_url = "http://localhost:8000"
+        
+        response = requests.post(
+            f"{api_base_url}/api/search/extract-search-parameters",
+            json={
+                "session_id": st.session_state.session_id,
+                "refined_requirements": refined_requirements
+            }
+        )
+        
+        if response.status_code == 200:
+            search_params = response.json()
+            
+            # Store extracted parameters in session state for form population
+            st.session_state.auto_search_params = search_params
+            
+            # Show confirmation and execute search
+            with st.container():
+                st.success("🎉 Search parameters automatically extracted from your refined requirements!")
+                
+                col1, col2 = st.columns([3, 1])
+                with col1:
+                    with st.expander("📋 Extracted Search Parameters", expanded=True):
+                        if search_params.get('keywords'):
+                            st.markdown("**Keywords:**")
+                            st.write("• " + "\n• ".join(search_params['keywords']))
+                        
+                        if search_params.get('mesh_terms'):
+                            st.markdown("**MeSH Terms:**")
+                            st.write("• " + "\n• ".join(search_params['mesh_terms']))
+                        
+                        if search_params.get('study_types'):
+                            st.markdown(f"**Study Types:** {', '.join(search_params['study_types'])}")
+                        
+                        if search_params.get('inclusion_criteria'):
+                            st.markdown("**Inclusion Criteria:**")
+                            for criterion in search_params['inclusion_criteria']:
+                                st.write(f"• {criterion}")
+                
+                with col2:
+                    if st.button("🚀 Execute Auto-Search", use_container_width=True, type="primary"):
+                        st.info("Executing optimized search based on your refined requirements...")
+                        execute_search(search_params)
+                        
+                    if st.button("✏️ Review & Edit", use_container_width=True):
+                        st.info("Scroll down to review and modify the search parameters before executing.")
+        else:
+            st.error("Failed to extract search parameters from requirements.")
+            
+    except requests.exceptions.ConnectionError:
+        st.error("Could not connect to the API. Please make sure the FastAPI server is running.")
+    except Exception as e:
+        st.error(f"Error auto-populating search parameters: {e}")
+
+
+def get_auto_populated_value(field_name: str, default_value: str = "") -> str:
+    """Get auto-populated value for a form field."""
+    if hasattr(st.session_state, 'auto_search_params'):
+        params = st.session_state.auto_search_params
+        if field_name in params and params[field_name]:
+            if isinstance(params[field_name], list):
+                return "\n".join(params[field_name])
+            return str(params[field_name])
+    return default_value

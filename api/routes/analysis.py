@@ -18,10 +18,12 @@ router = APIRouter()
 
 # Dependencies
 async def get_chat_memory():
-    return ChatMemory()
+    from api.main import chat_memory
+    return chat_memory
 
 async def get_vector_memory():
-    return VectorMemory()
+    from api.main import vector_memory
+    return vector_memory
 
 async def get_groq_service():
     return GroqService()

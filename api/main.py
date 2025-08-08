@@ -219,18 +219,25 @@ async def create_session(
         description = session_data.get("description", "")
         
         # Initialize session through chat memory
-        session = await chat_memory.create_session(
-            session_id=session_id,
-            user_id=user["user_id"]
+        session = await chat_memory.create_chat_session(
+            research_session_id=session_id,
+            title=title
         )
         
         # Set initial context
+        context_updates = {
+            "title": title,
+            "description": description,
+            "created_at": datetime.now().isoformat(),
+            "workflow_stage": "initialization"
+        }
+        
         if session_data.get("research_question"):
-            await chat_memory.update_session_context(session_id, {
-                "research_requirements": {
-                    "research_question": session_data["research_question"]
-                }
-            })
+            context_updates["research_requirements"] = {
+                "research_question": session_data["research_question"]
+            }
+            
+        await chat_memory.update_session_context(session_id, context_updates)
         
         return {
             "session_id": session_id,
@@ -289,7 +296,7 @@ async def get_session_messages(
 ):
     """Get chat messages for a session."""
     try:
-        messages = await chat_memory.get_conversation_history(
+        messages = await chat_memory.get_session_messages(
             session_id=session_id,
             limit=limit,
             offset=offset
