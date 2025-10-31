@@ -1,33 +1,64 @@
 # Biomedical Landscape Analyzer
 
-A sophisticated multi-agent system for automated biomedical literature analysis with PubMed integration, vector memory, and comprehensive research workflow management.
+A sophisticated multi-agent system for automated biomedical literature analysis with PubMed integration, AI-powered research guidance, and a stunning glassmorphic dark mode UI.
 
 ## 🎯 Overview
 
-This system implements a complete biomedical research analysis pipeline using specialized AI agents, each focused on different aspects of the systematic review process. It provides both programmatic API access and an interactive web interface for conducting comprehensive literature reviews.
+This system implements a complete biomedical research analysis pipeline using specialized AI agents, each focused on different aspects of the systematic review process. Features a modern React frontend with Apple-inspired design and a powerful FastAPI backend.
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   Streamlit UI  │◄──►│   FastAPI Backend │◄──►│     Agents      │
-│                 │    │                  │    │                 │
-│ • Research Setup│    │ • REST API       │    │ • Requirements  │
-│ • Search Interface│  │ • WebSockets     │    │ • PubMed Search │
-│ • Analysis Dash │    │ • Session Mgmt   │    │ • Landscape     │
-│ • Export Tools  │    │ • Auth & Security│    │ • Data Process  │
-└─────────────────┘    └──────────────────┘    │ • Orchestrator  │
-                              │                 └─────────────────┘
-                              ▼
-                    ┌──────────────────┐
-                    │    Data Layer    │
-                    │                  │
-                    │ • ChromaDB       │
-                    │ • Vector Memory  │
-                    │ • Chat History   │
-                    │ • Session Store  │
-                    └──────────────────┘
+┌─────────────────────┐    ┌──────────────────┐    ┌─────────────────┐
+│   React Frontend    │◄──►│   FastAPI API    │◄──►│  AI Agents      │
+│                     │    │                  │    │                 │
+│ • Glassmorphic UI   │    │ • REST API       │    │ • Requirements  │
+│ • Dark Mode         │    │ • WebSockets     │    │ • PubMed Search │
+│ • Step Wizards      │    │ • Session Mgmt   │    │ • Landscape     │
+│ • Live Chat         │    │ • CORS/Proxy     │    │ • Data Process  │
+│ • TypeScript        │    │ • Auth Ready     │    │ • Orchestrator  │
+└─────────────────────┘    └──────────────────┘    └─────────────────┘
+         │                           │                       │
+         │                           ▼                       │
+         │                 ┌──────────────────┐             │
+         │                 │   Data Layer     │◄────────────┘
+         │                 │                  │
+         │                 │ • ChromaDB       │
+         │                 │ • Vector Memory  │
+         │                 │ • Chat History   │
+         └─────────────────│ • Session Store  │
+                           └──────────────────┘
 ```
+
+## ✨ New Features
+
+### 🎨 Modern Glassmorphic UI
+- **Dark Mode by Default**: Apple-inspired frosted glass design
+- **Smooth Animations**: Framer Motion transitions throughout
+- **Responsive**: Perfect on desktop, tablet, and mobile
+- **Minimal & Clean**: Focus on content, not clutter
+
+### 🚀 Tech Stack
+**Frontend:**
+- React 18 + TypeScript
+- Vite (lightning-fast builds)
+- TailwindCSS (utility-first styling)
+- Framer Motion (smooth animations)
+- React Query (smart data fetching)
+- Zustand (lightweight state)
+
+**Backend:**
+- FastAPI (Python async API)
+- ChromaDB (vector storage)
+- Groq API (fast LLM inference)
+- PubMed E-utilities
+
+### 🎯 Simplified Workflow
+1. **Welcome Screen** - Beautiful landing with quick start
+2. **Research Wizard** - Step-by-step PICO setup
+3. **Smart Search** - Auto-suggested keywords from requirements
+4. **Results Manager** - Include/exclude papers with one click
+5. **Floating Chat** - Get help anytime with AI assistant
 
 ## 🤖 Specialized Agents
 
@@ -66,38 +97,74 @@ This system implements a complete biomedical research analysis pipeline using sp
 
 ### Prerequisites
 
-- Python 3.9+
-- Groq API key
-- Optional: NCBI API key for higher rate limits
+- **Python 3.9+** (for backend)
+- **Node.js 18+** (for frontend)
+- **Groq API key** (required)
+- **NCBI API key** (optional, for higher PubMed rate limits)
 
 ### Installation
 
-1. **Clone and setup:**
-   ```bash
-   git clone <repository-url>
-   cd biomedical-landscape-analyzer
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+#### 1. Backend Setup
 
-2. **Configure environment:**
-   ```bash
-   cp .env.template .env
-   # Edit .env with your API keys
-   ```
+```bash
+# Clone repository
+git clone <repository-url>
+cd biomedical-landscape-analyzer
 
-3. **Initialize and run:**
-   ```bash
-   python main.py create-env    # Create data directories
-   python main.py health        # Check system health
-   python main.py run           # Start full application
-   ```
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
 
-4. **Access interfaces:**
-   - Web UI: http://localhost:8501
-   - API Documentation: http://localhost:8000/docs
-   - Health Check: http://localhost:8000/health
+# Install Python dependencies
+pip install -r requirements.txt
+
+# Configure environment
+cp .env.template .env
+# Edit .env with your GROQ_API_KEY
+
+# Initialize
+python main.py create-env    # Create data directories
+python main.py health        # Check system health
+```
+
+#### 2. Frontend Setup
+
+```bash
+# In a new terminal
+cd frontend
+
+# Install dependencies
+npm install
+
+# Start dev server
+npm run dev
+```
+
+#### 3. Run Everything
+
+**Option A: Separate Terminals (Recommended for Development)**
+```bash
+# Terminal 1: Backend
+python main.py run api
+
+# Terminal 2: Frontend
+cd frontend && npm run dev
+```
+
+**Option B: Production Build**
+```bash
+# Build frontend
+cd frontend && npm run build
+
+# Serve frontend with backend
+python main.py run
+```
+
+### Access the Application
+
+- **Frontend UI**: http://localhost:3000 (dev) or http://localhost:8501 (production)
+- **API Docs**: http://localhost:8000/docs
+- **Health Check**: http://localhost:8000/health
 
 ## ⚙️ Configuration
 
@@ -361,20 +428,32 @@ docker-compose up --scale api=3 --scale ui=2
 
 ```
 biomedical-landscape-analyzer/
-├── agents/              # Specialized agent implementations
-├── api/                # FastAPI backend and routes
-├── config/             # Configuration management
-├── db/                 # Vector database and memory
-├── models/             # Data models and schemas
-├── services/           # External service integrations
-├── ui/                 # Streamlit web interface
-├── utils/              # Utilities and helpers
-├── tests/              # Test suites
-├── data/               # Data storage (created at runtime)
-├── logs/               # Application logs
-├── exports/            # Generated reports and exports
-└── main.py            # Application entry point
+├── frontend/           # 🎨 React + TypeScript Frontend
+│   ├── src/
+│   │   ├── components/      # Reusable UI components
+│   │   ├── pages/           # Page components
+│   │   ├── services/        # API client
+│   │   ├── store/           # State management
+│   │   ├── types/           # TypeScript definitions
+│   │   └── styles/          # Tailwind + custom CSS
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── agents/             # 🤖 AI Agent Implementations
+├── api/                # 🔌 FastAPI Backend & Routes
+├── config/             # ⚙️ Configuration Management
+├── db/                 # 💾 ChromaDB Vector Database
+├── models/             # 📋 Pydantic Data Models
+├── services/           # 🔗 External Service Integrations
+├── ui/                 # 📦 Legacy Streamlit UI (deprecated)
+├── utils/              # 🛠️ Utilities and Helpers
+├── data/               # 💿 Data Storage (runtime)
+├── logs/               # 📝 Application Logs
+├── exports/            # 📤 Generated Reports
+└── main.py             # 🚀 Application Entry Point
 ```
+
+**Note**: The legacy Streamlit UI (`ui/`) is deprecated. Use the new React frontend (`frontend/`) for the best experience.
 
 ### Adding New Agents
 

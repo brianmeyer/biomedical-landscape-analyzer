@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-glass-border;
+  }
+
+  body {
+    @apply bg-dark-bg;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.15) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-dark-surface;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-dark-border rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary-600;
+  }
+}
+
+@layer components {
+  /* Glass card component */
+  .glass-card {
+    @apply bg-glass-bg backdrop-blur-xl border border-glass-border rounded-2xl shadow-glass;
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-300 hover:bg-glass-hover hover:shadow-glass-lg hover:border-primary-500/50;
+  }
+
+  /* Glass button */
+  .glass-button {
+    @apply px-6 py-3 rounded-xl bg-glass-bg backdrop-blur-xl border border-glass-border
+           text-dark-text font-medium transition-all duration-300
+           hover:bg-glass-hover hover:border-primary-500/50 hover:shadow-glow
+           active:scale-95;
+  }
+
+  .glass-button-primary {
+    @apply px-6 py-3 rounded-xl bg-gradient-to-r from-primary-600 to-primary-500
+           text-white font-medium shadow-lg transition-all duration-300
+           hover:shadow-glow hover:scale-105 active:scale-95;
+  }
+
+  /* Glass input */
+  .glass-input {
+    @apply w-full px-4 py-3 rounded-xl bg-glass-bg backdrop-blur-xl
+           border border-glass-border text-dark-text placeholder-dark-muted
+           focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20
+           transition-all duration-300;
+  }
+
+  /* Page container */
+  .page-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  /* Section */
+  .section {
+    @apply glass-card p-6 space-y-4;
+  }
+
+  /* Heading styles */
+  .heading-1 {
+    @apply text-4xl md:text-5xl font-bold bg-gradient-to-r from-white to-dark-muted bg-clip-text text-transparent;
+  }
+
+  .heading-2 {
+    @apply text-3xl md:text-4xl font-bold text-dark-text;
+  }
+
+  .heading-3 {
+    @apply text-2xl font-semibold text-dark-text;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+           bg-glass-bg backdrop-blur-xl border border-glass-border;
+  }
+
+  .badge-primary {
+    @apply badge bg-primary-500/10 border-primary-500/30 text-primary-400;
+  }
+
+  .badge-success {
+    @apply badge bg-green-500/10 border-green-500/30 text-green-400;
+  }
+
+  .badge-warning {
+    @apply badge bg-yellow-500/10 border-yellow-500/30 text-yellow-400;
+  }
+
+  /* Loading skeleton */
+  .skeleton {
+    @apply animate-pulse bg-glass-bg rounded;
+  }
+
+  /* Divider */
+  .divider {
+    @apply h-px bg-gradient-to-r from-transparent via-glass-border to-transparent my-6;
+  }
+}
+
+@layer utilities {
+  /* Glass effect */
+  .glass-effect {
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+  }
+
+  /* Smooth scroll */
+  .smooth-scroll {
+    scroll-behavior: smooth;
+  }
+
+  /* Text gradient */
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary-400 to-purple-400 bg-clip-text text-transparent;
+  }
+}
